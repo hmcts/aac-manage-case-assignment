@@ -90,12 +90,11 @@ public class CaseUsersCleanupHooks {
         usersById.put(creator.getId(), creator);
         for (UserData user : usersById.values()) {
             try {
-                UserData authenticatedUser = user == creator ? creator : authenticate(user);
                 List<CaseAssignedUserRole> assignments = preparedRoles.stream()
                     .filter(role -> user.getId().equals(role.userId()))
                     .map(role -> new CaseAssignedUserRole(createdCase.caseId(), role.userId(), role.caseRole()))
                     .toList();
-                removeCaseRoles(createdCase.caseId(), authenticatedUser, creator, serviceToken, assignments);
+                removeCaseRoles(createdCase.caseId(), user, creator, serviceToken, assignments);
             } catch (RuntimeException | ExecutionException exception) {
                 failures.add(new FunctionalTestException(
                     "Could not clean roles for case " + createdCase.caseId() + " and user " + user.getId(), exception
@@ -115,7 +114,7 @@ public class CaseUsersCleanupHooks {
         var data = context.getTestData();
         if (data != null) {
             for (UserData user : data.getUsers().values()) {
-                if (user != null && user.getId() != null && user.getAccessToken() != null) {
+                if (user != null && user.getId() != null) {
                     usersById.put(user.getId(), user);
                 }
             }
@@ -137,7 +136,7 @@ public class CaseUsersCleanupHooks {
     }
 
     private static void removeCaseRoles(String caseId, UserData user, UserData creator, String serviceToken,
-                                       List<CaseAssignedUserRole> assignments) {
+                                       List<CaseAssignedUserRole> assignments) throws ExecutionException {
         // Always attempt the recorded deletions before querying the endpoint under test.
         if (!assignments.isEmpty()) {
             requireOk(request(creator, serviceToken)
@@ -145,7 +144,9 @@ public class CaseUsersCleanupHooks {
                 .delete(CASE_USERS), "DELETE");
         }
 
-        if (!getCaseRoles(caseId, user, serviceToken).isEmpty()) {
+        // Assignee authentication is only needed to verify deletion.
+        UserData authenticatedUser = user == creator ? creator : authenticate(user);
+        if (!getCaseRoles(caseId, authenticatedUser, serviceToken).isEmpty()) {
             throw new FunctionalTestException("Case-user roles remain after cleanup for case " + caseId);
         }
     }

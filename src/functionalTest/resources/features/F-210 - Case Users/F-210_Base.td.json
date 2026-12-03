@@ -1,0 +1,7 @@
+{
+  "_guid_": "F-210_Base",
+  "_extends_": "F-210_Endpoint_Base",
+  "request": {
+    "_extends_": "Common_Request"
+  }
+}

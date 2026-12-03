@@ -1,0 +1,13 @@
+{
+  "_guid_": "F-210_Missing_Token_Base",
+  "_extends_": "F-210_Endpoint_Base",
+  "request": {
+    "headers": {
+      "Content-Type": "application/json"
+    }
+  },
+  "expectedResponse": {
+    "responseCode": 401,
+    "responseMessage": "Unauthorized"
+  }
+}

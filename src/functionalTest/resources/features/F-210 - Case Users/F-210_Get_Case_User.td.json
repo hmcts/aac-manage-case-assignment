@@ -1,0 +1,33 @@
+{
+  "_guid_": "F-210_Get_Case_User",
+  "_extends_": "F-210_Base",
+  "operationName": "Get Case-Assigned Users and Roles",
+  "method": "GET",
+  "specs": [
+    "by Benjamin to verify his assigned role through AAC",
+    "by Benjamin to confirm the role exists before removal"
+  ],
+  "users": {
+    "invokingUser": {
+      "_extends_": "ACA_Users_Benjamin"
+    }
+  },
+  "request": {
+    "queryParams": {
+      "case_ids": "${[scenarioContext][siblingContexts][F-210_Case_Creation][testData][actualResponse][body][id]}",
+      "user_ids": "${[scenarioContext][testData][users][invokingUser][id]}"
+    }
+  },
+  "expectedResponse": {
+    "_extends_": "Common_200_Response",
+    "body": {
+      "case_users": [
+        {
+          "case_id": "${}${[scenarioContext][testData][request][queryParams][case_ids]}",
+          "user_id": "${[scenarioContext][testData][users][invokingUser][id]}",
+          "case_role": "[Claimant]"
+        }
+      ]
+    }
+  }
+}

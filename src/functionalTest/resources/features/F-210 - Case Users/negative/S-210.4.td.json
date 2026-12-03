@@ -1,0 +1,16 @@
+{
+  "_guid_": "S-210.4",
+  "_extends_": "F-210_Missing_Token_Base",
+  "title": "GET rejects a missing user authentication token",
+  "operationName": "Get Case-Assigned Users and Roles",
+  "method": "GET",
+  "request": {
+    "headers": {
+      "ServiceAuthorization": "[[DEFAULT_AUTO_VALUE]]"
+    },
+    "queryParams": {
+      "case_ids": "9999999999999995",
+      "user_ids": "${[scenarioContext][testData][users][invokingUser][id]}"
+    }
+  }
+}

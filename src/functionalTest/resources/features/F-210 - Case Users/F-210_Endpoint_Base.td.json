@@ -1,0 +1,15 @@
+{
+  "_guid_": "F-210_Endpoint_Base",
+  "productName": "Manage Case Assignment Microservice",
+  "uri": "/case-users",
+  "s2sClientId": "xui_webapp",
+  "userTokenClientId": "xuiwebapp",
+  "users": {
+    "invokingUser": {
+      "_extends_": "ACA_Users_Becky"
+    },
+    "assignee": {
+      "_extends_": "ACA_Users_Benjamin"
+    }
+  }
+}

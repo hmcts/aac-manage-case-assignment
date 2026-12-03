@@ -8,6 +8,18 @@
   },
   "expectedResponse": {
     "responseCode": 401,
-    "responseMessage": "Unauthorized"
+    "responseMessage": "Unauthorized",
+    "headers": {
+      "_extends_": "Common_Response_Headers",
+      "Content-Type": "[[ANY_NULLABLE]]",
+      "Content-Length": "[[ANY_NULLABLE]]",
+      "WWW-Authenticate": "[[ANY_NULLABLE]]",
+      "Vary": "[[ANY_NULLABLE]]",
+      "Connection": "[[ANY_NULLABLE]]",
+      "Keep-Alive": "[[ANY_NULLABLE]]",
+      "Transfer-Encoding": "[[ANY_NULLABLE]]",
+      "Strict-Transport-Security": "[[ANY_NULLABLE]]",
+      "X-XSS-Protection": "0"
+    }
   }
 }

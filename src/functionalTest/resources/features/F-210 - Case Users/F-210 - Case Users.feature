@@ -1,5 +1,5 @@
 @F-210 @CCD-4721
-Feature: F-210: Manage case-assigned users and roles through AAC
+Feature: F-210: (Happy Path) Manage case-assigned users and roles through AAC
 
   # The @F-210 After hook cleans roles on fresh cases, including when a scenario fails.
 

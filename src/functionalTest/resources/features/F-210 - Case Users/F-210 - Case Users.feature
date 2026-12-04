@@ -5,6 +5,8 @@ Feature: F-210: (Happy Path) Manage case-assigned users and roles through AAC
 
   Background:
     Given an appropriate test context as detailed in the test data source
+      And a user [the invoking user of the case-user request],
+      And a user [the assignee of the case-user roles],
 
   @S-210.1
   Scenario: Add a case-user role through AAC

@@ -4,6 +4,10 @@
   "uri": "/case-users",
   "s2sClientId": "xui_webapp",
   "userTokenClientId": "xuiwebapp",
+  "specs": [
+    "the invoking user of the case-user request",
+    "the assignee of the case-user roles"
+  ],
   "users": {
     "invokingUser": {
       "_extends_": "ACA_Users_Becky"

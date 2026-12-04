@@ -5,6 +5,8 @@ Feature: F-210: Reject invalid case-user requests and preserve existing assignme
 
   Background:
     Given an appropriate test context as detailed in the test data source
+      And a user [the invoking user of the case-user request],
+      And a user [the assignee of the case-user roles],
 
   @S-210.4
   Scenario: GET rejects a missing user authentication token

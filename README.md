@@ -108,7 +108,19 @@ Will run only S-1023.5:
 ./gradlew functional -P tags="@S-1023.5"
 ```
 
-These tests can be run using:
+#### Case-role cleanup
+
+F-201, F-202, F-203 and F-209 remove case-user roles after each scenario, including failed scenarios.
+The shared case-creation fixtures register newly created case IDs before response assertions. Teardown
+searches CCD Data Store for all roles on those cases, deletes them and checks that no roles remain.
+This includes creator access and assignments made through the assignment and NoC endpoints.
+
+Cleanup uses `CCD_DATA_STORE_API_BASE_URL`, `BEFTA_IDAM_CAA_USERNAME`, `BEFTA_IDAM_CAA_PASSWORD`
+and the `aac_manage_case_assignment` S2S credentials already configured for F-209. It runs independently
+of AAC's endpoints and the assignees' logins. Each worker records its own scenario's cases; other features
+and pre-existing cases are excluded. Cleanup failures fail the scenario and do not stop attempts for
+other users or cases. If discovery fails, teardown still attempts recorded `/case-users` assignments
+and the creator role, and reports the discovery failure.
 
 
 ### Code quality checks

@@ -42,7 +42,9 @@ public class ManageCaseAssignmentTestAutomationAdapter extends DefaultTestAutoma
 
     @Override
     public Object calculateCustomValue(BackEndFunctionalTestScenarioContext scenarioContext, Object key) {
-        if (key.toString().startsWith("caseIdAsIntegerFrom")) {
+        if ("caseUsersCleanupCaseId".equals(key.toString())) {
+            return CaseUsersCleanupHooks.registerCreatedCase(scenarioContext);
+        } else if (key.toString().startsWith("caseIdAsIntegerFrom")) {
             String childContext = key.toString().replace("caseIdAsIntegerFrom_","");
             try {
                 return (long) ReflectionUtils.deepGetFieldInObject(scenarioContext, "ParentContext.childContexts."

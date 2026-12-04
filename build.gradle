@@ -157,12 +157,16 @@ tasks.register('functional', Test) {
     cucumberReports.notFailingStatuses = ["skipped", "passed"]
 
     def tags = (project.hasProperty('tags')) ? "(${project.property('tags')}) and not @Ignore" : 'not @Ignore'
+    def functionalThreads = project.providers.gradleProperty('functionalThreads').getOrElse('1').trim()
+    if (!functionalThreads.isInteger() || functionalThreads.toInteger() < 1) {
+      throw new GradleException('functionalThreads must be a positive integer.')
+    }
 
     javaexec {
       main = "uk.gov.hmcts.reform.managecase.befta.ManageCaseAssignmentBeftaMain"
       classpath += sourceSets.functionalTest.runtimeClasspath + sourceSets.main.output + sourceSets.test.output
       args = [
-              '--threads', '1',
+              '--threads', functionalThreads,
               '--plugin', "json:${cucumberReports.outputDir}/cucumber.json",
               '--plugin', "junit:${buildDir}/test-results/functional/cucumber.xml",
               '--tags',  "${tags}",

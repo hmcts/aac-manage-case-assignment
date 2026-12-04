@@ -1,0 +1,19 @@
+{
+  "_guid_": "F-210_Case_Creation",
+  "_extends_": "Prerequisite_Case_Creation_C0_Without_Org_Policies",
+  "specs": [
+    "created by Becky for the assignment",
+    "created by Becky for the query",
+    "created by Becky for the removal"
+  ],
+  "request": {
+    "body": {
+      "event_token": "${[scenarioContext][siblingContexts][F-210_Case_Creation_Token_Creation][testData][actualResponse][body][token]}"
+    }
+  },
+  "expectedResponse": {
+    "body": {
+      "id": "${[scenarioContext][customValues][caseUsersCleanupCaseId]}"
+    }
+  }
+}

@@ -108,7 +108,16 @@ Will run only S-1023.5:
 ./gradlew functional -P tags="@S-1023.5"
 ```
 
-These tests can be run using:
+To run the case-user scenarios with four parallel Cucumber workers:
+
+```bash
+./gradlew functional -Ptags="@F-210" -PfunctionalThreads=4
+```
+
+`functionalThreads` must be a positive integer and defaults to `1`. Tag filtering still applies;
+without `-Ptags`, the worker count applies to the whole functional suite. 
+
+Jenkins sets `ORG_GRADLE_PROJECT_functionalThreads=4`, so its functional stages run the whole suite.
 
 
 ### Code quality checks

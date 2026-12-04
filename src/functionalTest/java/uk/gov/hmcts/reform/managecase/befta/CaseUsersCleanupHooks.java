@@ -58,7 +58,7 @@ public class CaseUsersCleanupHooks {
             if (CREATED_CASES.get().isEmpty()) {
                 return;
             }
-            String serviceToken = BeftaMain.getAdapter().getNewS2SToken("xui_webapp");
+            String serviceToken = BeftaMain.getAdapter().getNewS2SToken("aac_manage_case_assignment");
             for (CleanupCase createdCase : CREATED_CASES.get().values()) {
                 try {
                     cleanupCase(createdCase, serviceToken, failures);
@@ -83,7 +83,10 @@ public class CaseUsersCleanupHooks {
         Map<String, UserData> usersById = new LinkedHashMap<>();
         Set<PreparedRole> preparedRoles = new LinkedHashSet<>();
         collectCleanupData(createdCase.rootContext(), createdCase.caseId(), usersById, preparedRoles);
-        UserData creator = authenticate(createdCase.creator());
+        UserData cleanupUser = new UserData(requiredEnvironmentVariable("BEFTA_IDAM_CAA_USERNAME"),
+                                            requiredEnvironmentVariable("BEFTA_IDAM_CAA_PASSWORD"));
+        BeftaMain.getAdapter().authenticate(cleanupUser, "xuiwebapp");
+        UserData creator = createdCase.creator();
         preparedRoles.add(new PreparedRole(creator.getId(), "[CREATOR]"));
         // Keep the creator's case access until all other users have been processed.
         usersById.remove(creator.getId());
@@ -94,19 +97,13 @@ public class CaseUsersCleanupHooks {
                     .filter(role -> user.getId().equals(role.userId()))
                     .map(role -> new CaseAssignedUserRole(createdCase.caseId(), role.userId(), role.caseRole()))
                     .toList();
-                removeCaseRoles(createdCase.caseId(), user, creator, serviceToken, assignments);
-            } catch (RuntimeException | ExecutionException exception) {
+                removeCaseRoles(createdCase.caseId(), user.getId(), cleanupUser, serviceToken, assignments);
+            } catch (RuntimeException exception) {
                 failures.add(new FunctionalTestException(
                     "Could not clean roles for case " + createdCase.caseId() + " and user " + user.getId(), exception
                 ));
             }
         }
-    }
-
-    private static UserData authenticate(UserData user) throws ExecutionException {
-        UserData authenticatedUser = new UserData(user);
-        BeftaMain.getAdapter().authenticate(authenticatedUser, "xuiwebapp");
-        return authenticatedUser;
     }
 
     private static void collectCleanupData(BackEndFunctionalTestScenarioContext context, String caseId,
@@ -135,31 +132,30 @@ public class CaseUsersCleanupHooks {
             .forEach(child -> collectCleanupData(child, caseId, usersById, preparedRoles));
     }
 
-    private static void removeCaseRoles(String caseId, UserData user, UserData creator, String serviceToken,
-                                       List<CaseAssignedUserRole> assignments) throws ExecutionException {
-        // Always attempt the recorded deletions before querying the endpoint under test.
+    private static void removeCaseRoles(String caseId, String userId, UserData cleanupUser, String serviceToken,
+                                       List<CaseAssignedUserRole> assignments) {
+        // Use Data Store directly so an AAC regression cannot prevent the recorded deletions.
         if (!assignments.isEmpty()) {
-            requireOk(request(creator, serviceToken)
+            requireOk(request(cleanupUser, serviceToken)
                 .body(Map.of("case_users", assignments))
-                .delete(CASE_USERS), "DELETE");
+                .delete(CASE_USERS), "DELETE " + CASE_USERS);
         }
 
-        // Assignee authentication is only needed to verify deletion.
-        UserData authenticatedUser = user == creator ? creator : authenticate(user);
-        if (!getCaseRoles(caseId, authenticatedUser, serviceToken).isEmpty()) {
+        // The cleanup account verifies deletion without requiring an assignee login.
+        if (!getCaseRoles(caseId, userId, cleanupUser, serviceToken).isEmpty()) {
             throw new FunctionalTestException("Case-user roles remain after cleanup for case " + caseId);
         }
     }
 
-    private static List<CaseAssignedUserRole> getCaseRoles(String caseId, UserData user, String serviceToken) {
-        Response response = requireOk(request(user, serviceToken)
-            .queryParam("case_ids", caseId)
-            .queryParam("user_ids", user.getId())
-            .get(CASE_USERS), "GET");
+    private static List<CaseAssignedUserRole> getCaseRoles(String caseId, String userId, UserData cleanupUser,
+                                                         String serviceToken) {
+        Response response = requireOk(request(cleanupUser, serviceToken)
+            .body(Map.of("case_ids", List.of(caseId), "user_ids", List.of(userId)))
+            .post(CASE_USERS + "/search"), "POST " + CASE_USERS + "/search");
 
         List<CaseAssignedUserRole> roles = response.jsonPath().getList("case_users", CaseAssignedUserRole.class);
         if (roles == null || roles.stream().anyMatch(role ->
-            role == null || !caseId.equals(role.getCaseDataId()) || !user.getId().equals(role.getUserId())
+            role == null || !caseId.equals(role.getCaseDataId()) || !userId.equals(role.getUserId())
                 || role.getCaseRole() == null)) {
             throw new FunctionalTestException("Cleanup query returned unexpected case-user roles for case " + caseId);
         }
@@ -168,16 +164,24 @@ public class CaseUsersCleanupHooks {
 
     private static RequestSpecification request(UserData user, String serviceToken) {
         return given()
-            .baseUri(BeftaMain.getConfig().getTestUrl())
+            .baseUri(requiredEnvironmentVariable("CCD_DATA_STORE_API_BASE_URL"))
             .contentType(ContentType.JSON)
             .header("Authorization", "Bearer " + user.getAccessToken())
             .header("ServiceAuthorization", serviceToken);
     }
 
-    private static Response requireOk(Response response, String method) {
+    private static String requiredEnvironmentVariable(String name) {
+        String value = System.getenv(name);
+        if (value == null || value.isBlank()) {
+            throw new FunctionalTestException("Cannot initialise Data Store cleanup: " + name + " is not set");
+        }
+        return value;
+    }
+
+    private static Response requireOk(Response response, String operation) {
         if (response.statusCode() != 200) {
             throw new FunctionalTestException(
-                "Cleanup " + method + " " + CASE_USERS + " returned HTTP " + response.statusCode()
+                "Data Store cleanup " + operation + " returned HTTP " + response.statusCode()
             );
         }
         return response;

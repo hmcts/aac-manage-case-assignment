@@ -78,7 +78,7 @@ def vaultOverrides = [
 
 // Other env variables needed for BEFTA.
 // Gradle exposes this environment variable as the functionalThreads project property.
-env.ORG_GRADLE_PROJECT_functionalThreads = "4"
+env.ORG_GRADLE_PROJECT_functionalThreads = "3"
 env.S2S_URL_BASE = "http://rpe-service-auth-provider-aat.service.core-compute-aat.internal"
 env.IDAM_API_URL_BASE = "https://idam-api.aat.platform.hmcts.net"
 env.BEFTA_S2S_CLIENT_ID = "xui_webapp"

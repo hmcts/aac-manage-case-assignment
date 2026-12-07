@@ -114,8 +114,12 @@ F-201, F-202, F-203 and F-209 remove case-user roles after each scenario, includ
 The shared case-creation fixtures register newly created case IDs before response assertions. Teardown
 searches CCD Data Store for all roles on those cases, deletes them and checks that no roles remain.
 This includes creator access and assignments made through the assignment and NoC endpoints.
+Deletion preserves organisation IDs from setup requests and resolves other organisations through PRD,
+using the organisations with positive persisted case-user counts. Teardown also reads the case directly
+to verify that all `orgs_assigned_users` counts are zero.
 
-Cleanup uses `CCD_DATA_STORE_API_BASE_URL`, `BEFTA_IDAM_CAA_USERNAME`, `BEFTA_IDAM_CAA_PASSWORD`
+Cleanup uses `CCD_DATA_STORE_API_BASE_URL`, `RD_PROFESSIONAL_API_BASE_URL`,
+`BEFTA_IDAM_CAA_USERNAME`, `BEFTA_IDAM_CAA_PASSWORD`
 and the `aac_manage_case_assignment` S2S credentials already configured for F-209. It runs independently
 of AAC's endpoints and the assignees' logins. Each worker records its own scenario's cases; other features
 and pre-existing cases are excluded. Cleanup failures fail the scenario and do not stop attempts for

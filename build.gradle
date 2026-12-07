@@ -300,18 +300,24 @@ tasks.named('check').configure {
   dependsOn 'verifyOidcIssuerPolicy'
 }
 
-//tasks.register('runProviderPactVerification', Test) {
-//  testClassesDirs = sourceSets.contractTest.output.classesDirs
-//  classpath = sourceSets.contractTest.runtimeClasspath
-//  if (project.hasProperty('pact.verifier.publishResults')) {
-//    systemProperty 'pact.verifier.publishResults', project.property('pact.verifier.publishResults')
-//  }
-//  systemProperty 'pact.provider.version', project.pactVersion
-//}
-//
-//tasks.named('runProviderPactVerification').configure {
-//  finalizedBy 'pactVerify'
-//}
+tasks.register('runProviderPactVerification', Test) {
+  description = 'Verifies provider Pacts from the broker and publishes the verification results'
+  group = 'Verification'
+  testClassesDirs = sourceSets.contractTest.output.classesDirs
+  classpath = sourceSets.contractTest.runtimeClasspath
+  if (project.hasProperty('pact.verifier.publishResults')) {
+    systemProperty 'pact.verifier.publishResults', project.property('pact.verifier.publishResults')
+  }
+  systemProperty 'pact_do_not_track', 'true'
+  systemProperty 'pact.provider.version', project.pactVersion
+  def providerBranch = System.getenv('CHANGE_BRANCH') ?: System.getenv('BRANCH_NAME') ?: getCheckedOutGitBranchName()
+  if (!providerBranch || providerBranch == 'HEAD') {
+    throw new GradleException('Could not determine the provider Git branch for Pact verification.')
+  }
+  systemProperty 'pact.provider.branch', providerBranch
+  systemProperty 'pactbroker.providerBranch', providerBranch
+  finalizedBy pactVerify
+}
 
 def getCheckedOutGitCommitHash() {
   'git rev-parse --verify HEAD'.execute().text.trim()

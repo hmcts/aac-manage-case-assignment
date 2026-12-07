@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutionException;
 
 import static io.restassured.RestAssured.given;
+import static uk.gov.hmcts.reform.managecase.client.datastore.DataStoreApiClient.SUPPLEMENTARY_UPDATE;
 
 public class CaseUsersCleanupHooks {
 
@@ -58,9 +59,7 @@ public class CaseUsersCleanupHooks {
 
         // Setup calls can authenticate users before the main scenario reaches request preparation.
         createdCases.put(caseId.toString(),
-                         new CleanupCase(caseId.toString(), rootContext, caseContext.getTheInvokingUser().getId(),
-                                         String.valueOf(response.getBody().get("jurisdiction")),
-                                         String.valueOf(response.getBody().get("case_type_id"))));
+                         new CleanupCase(caseId.toString(), rootContext, caseContext.getTheInvokingUser().getId()));
         return caseId;
     }
 
@@ -72,7 +71,7 @@ public class CaseUsersCleanupHooks {
             if (createdCases == null || createdCases.isEmpty()) {
                 return;
             }
-            CleanupClient cleanupRequest = cleanupRequest();
+            RequestSpecification cleanupRequest = cleanupRequest();
             for (CleanupCase createdCase : createdCases.values()) {
                 try {
                     cleanupCase(createdCase, cleanupRequest, failures);
@@ -92,7 +91,7 @@ public class CaseUsersCleanupHooks {
         }
     }
 
-    private static void cleanupCase(CleanupCase createdCase, CleanupClient cleanupRequest,
+    private static void cleanupCase(CleanupCase createdCase, RequestSpecification cleanupRequest,
                                     List<Exception> failures) {
         Map<String, Map<String, String>> rolesByUser = new LinkedHashMap<>();
         collectPreparedRoles(createdCase.rootContext(), createdCase.caseId(), rolesByUser);
@@ -129,7 +128,7 @@ public class CaseUsersCleanupHooks {
                             role.getKey(), organisationId);
                     })
                     .toList();
-                requireOk(cleanupRequest.request()
+                requireOk(given().spec(cleanupRequest)
                     .body(Map.of("case_users", assignments))
                     .delete(CASE_USERS), "DELETE " + CASE_USERS);
             } catch (RuntimeException exception) {
@@ -142,22 +141,23 @@ public class CaseUsersCleanupHooks {
         if (!getCaseRoles(createdCase.caseId(), cleanupRequest).isEmpty()) {
             throw new FunctionalTestException("Case-user roles remain after cleanup for case " + createdCase.caseId());
         }
-        if (getOrganisationCounts(createdCase, cleanupRequest).values().stream()
+        if (getOrganisationCounts(createdCase.caseId(), cleanupRequest).values().stream()
             .anyMatch(count -> count.doubleValue() != 0)) {
             throw new FunctionalTestException("Organisation user counts remain after cleanup for case "
                 + createdCase.caseId());
         }
     }
 
-    private static Map<String, String> resolveOrganisations(CleanupCase createdCase, CleanupClient cleanupRequest,
+    private static Map<String, String> resolveOrganisations(CleanupCase createdCase,
+                                                           RequestSpecification cleanupRequest,
                                                            List<Exception> failures) {
         Map<String, String> organisationsByUser = new LinkedHashMap<>();
         Set<String> ambiguousUsers = new HashSet<>();
         try {
-            for (var organisation : getOrganisationCounts(createdCase, cleanupRequest).entrySet()) {
+            for (var organisation : getOrganisationCounts(createdCase.caseId(), cleanupRequest).entrySet()) {
                 if (organisation.getValue().longValue() > 0) {
                     try {
-                        Response response = requireOk(cleanupRequest.request()
+                        Response response = requireOk(given().spec(cleanupRequest)
                             .baseUri(requiredEnvironmentVariable("RD_PROFESSIONAL_API_BASE_URL"))
                             .queryParam("returnRoles", false)
                             .get("/refdata/internal/v1/organisations/{orgId}/users", organisation.getKey()),
@@ -218,8 +218,8 @@ public class CaseUsersCleanupHooks {
     }
 
     private static List<CaseAssignedUserRoleWithOrganisation> getCaseRoles(String caseId,
-                                                                        CleanupClient cleanupRequest) {
-        Response response = requireOk(cleanupRequest.request()
+                                                                        RequestSpecification cleanupRequest) {
+        Response response = requireOk(given().spec(cleanupRequest)
             .body(Map.of("case_ids", List.of(caseId), "user_ids", List.of()))
             .post(CASE_USERS + "/search"), "POST " + CASE_USERS + "/search");
 
@@ -234,28 +234,24 @@ public class CaseUsersCleanupHooks {
         return roles;
     }
 
-    private static Map<String, Number> getOrganisationCounts(CleanupCase createdCase, CleanupClient client) {
-        Response response = requireOk(client.request()
-            .pathParam("uid", client.userId()).pathParam("jid", createdCase.jurisdiction())
-            .pathParam("ctid", createdCase.caseType()).pathParam("cid", createdCase.caseId())
-            .get("/caseworkers/{uid}/jurisdictions/{jid}/case-types/{ctid}/cases/{cid}"), "GET case details");
-        if (!createdCase.caseId().equals(response.jsonPath().getString("id"))) {
-            throw new FunctionalTestException("Cleanup received an unexpected case when reading organisation counts");
-        }
+    private static Map<String, Number> getOrganisationCounts(String caseId, RequestSpecification cleanupRequest) {
+        // Data Store applies zero updates for an empty $set and returns the current supplementary data.
+        Response response = requireOk(given().spec(cleanupRequest)
+            .body(Map.of("supplementary_data_updates", Map.of("$set", Map.of())))
+            .post(SUPPLEMENTARY_UPDATE, caseId), "POST " + SUPPLEMENTARY_UPDATE + " for case " + caseId);
         Map<String, Number> counts = response.jsonPath().getMap("supplementary_data.orgs_assigned_users");
         return counts == null ? Map.of() : counts;
     }
 
-    private static CleanupClient cleanupRequest() throws ExecutionException {
+    private static RequestSpecification cleanupRequest() throws ExecutionException {
         UserData user = new UserData(requiredEnvironmentVariable("BEFTA_IDAM_CAA_USERNAME"),
                                      requiredEnvironmentVariable("BEFTA_IDAM_CAA_PASSWORD"));
         BeftaMain.getAdapter().authenticate(user, "xuiwebapp");
-        return new CleanupClient(given()
+        return given()
             .baseUri(requiredEnvironmentVariable("CCD_DATA_STORE_API_BASE_URL"))
             .contentType(ContentType.JSON)
             .header("Authorization", "Bearer " + user.getAccessToken())
-            .header("ServiceAuthorization", BeftaMain.getAdapter().getNewS2SToken("aac_manage_case_assignment")),
-            user.getId());
+            .header("ServiceAuthorization", BeftaMain.getAdapter().getNewS2SToken("aac_manage_case_assignment"));
     }
 
     private static String requiredEnvironmentVariable(String name) {
@@ -275,13 +271,6 @@ public class CaseUsersCleanupHooks {
         return response;
     }
 
-    private record CleanupCase(String caseId, BackEndFunctionalTestScenarioContext rootContext, String creatorId,
-                               String jurisdiction, String caseType) {
-    }
-
-    private record CleanupClient(RequestSpecification specification, String userId) {
-        RequestSpecification request() {
-            return given().spec(specification);
-        }
+    private record CleanupCase(String caseId, BackEndFunctionalTestScenarioContext rootContext, String creatorId) {
     }
 }

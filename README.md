@@ -115,8 +115,9 @@ The shared case-creation fixtures register newly created case IDs before respons
 searches CCD Data Store for all roles on those cases, deletes them and checks that no roles remain.
 This includes creator access and assignments made through the assignment and NoC endpoints.
 Deletion preserves organisation IDs from setup requests and resolves other organisations through PRD,
-using the organisations with positive persisted case-user counts. Teardown also reads the case directly
-to verify that all `orgs_assigned_users` counts are zero.
+using the organisations with positive persisted case-user counts. Teardown reads the current counts through
+Data Store's supplementary-data endpoint with an empty update and verifies that all `orgs_assigned_users`
+counts are zero after deletion.
 
 Cleanup uses `CCD_DATA_STORE_API_BASE_URL`, `RD_PROFESSIONAL_API_BASE_URL`,
 `BEFTA_IDAM_CAA_USERNAME`, `BEFTA_IDAM_CAA_PASSWORD`

@@ -119,9 +119,10 @@ using the organisations with positive persisted case-user counts. Teardown reads
 Data Store's supplementary-data endpoint with an empty update and verifies that all `orgs_assigned_users`
 counts are zero after deletion.
 
-Cleanup uses `CCD_DATA_STORE_API_BASE_URL`, `RD_PROFESSIONAL_API_BASE_URL`,
-`BEFTA_IDAM_CAA_USERNAME`, `BEFTA_IDAM_CAA_PASSWORD`
-and the `aac_manage_case_assignment` S2S credentials already configured for F-209. It runs independently
+Cleanup uses `BEFTA_IDAM_CAA_USERNAME` and `BEFTA_IDAM_CAA_PASSWORD` for `CCD_DATA_STORE_API_BASE_URL`.
+When a case has positive organisation counts, it uses `BEFTA_IDAM_NOC_APPROVER_USERNAME` and
+`BEFTA_IDAM_NOC_APPROVER_PASSWORD` for `RD_PROFESSIONAL_API_BASE_URL`. Both services receive the
+`aac_manage_case_assignment` S2S token. It runs independently
 of AAC's endpoints and the assignees' logins. Each worker records its own scenario's cases; other features
 and pre-existing cases are excluded. Cleanup failures fail the scenario and do not stop attempts for
 other users or cases. If discovery fails, teardown still attempts recorded `/case-users` assignments

@@ -71,10 +71,12 @@ public class CaseUsersCleanupHooks {
             if (createdCases == null || createdCases.isEmpty()) {
                 return;
             }
-            RequestSpecification cleanupRequest = cleanupRequest();
+            String serviceToken = BeftaMain.getAdapter().getNewS2SToken("aac_manage_case_assignment");
+            RequestSpecification cleanupRequest = authenticatedRequest(
+                "CCD_DATA_STORE_API_BASE_URL", "BEFTA_IDAM_CAA", serviceToken);
             for (CleanupCase createdCase : createdCases.values()) {
                 try {
-                    cleanupCase(createdCase, cleanupRequest, failures);
+                    cleanupCase(createdCase, cleanupRequest, serviceToken, failures);
                 } catch (RuntimeException exception) {
                     failures.add(new FunctionalTestException(
                         "Could not complete cleanup for case " + createdCase.caseId(), exception
@@ -92,7 +94,7 @@ public class CaseUsersCleanupHooks {
     }
 
     private static void cleanupCase(CleanupCase createdCase, RequestSpecification cleanupRequest,
-                                    List<Exception> failures) {
+                                    String serviceToken, List<Exception> failures) {
         Map<String, Map<String, String>> rolesByUser = new LinkedHashMap<>();
         collectPreparedRoles(createdCase.rootContext(), createdCase.caseId(), rolesByUser);
         if (createdCase.creatorId() != null && !createdCase.creatorId().isBlank()) {
@@ -112,7 +114,8 @@ public class CaseUsersCleanupHooks {
             ));
         }
 
-        Map<String, String> organisationsByUser = resolveOrganisations(createdCase, cleanupRequest, failures);
+        Map<String, String> organisationsByUser = resolveOrganisations(
+            createdCase.caseId(), cleanupRequest, serviceToken, failures);
 
         for (var entry : rolesByUser.entrySet()) {
             try {
@@ -148,45 +151,61 @@ public class CaseUsersCleanupHooks {
         }
     }
 
-    private static Map<String, String> resolveOrganisations(CleanupCase createdCase,
+    private static Map<String, String> resolveOrganisations(String caseId,
                                                            RequestSpecification cleanupRequest,
+                                                           String serviceToken,
                                                            List<Exception> failures) {
+        List<String> organisationIds;
+        try {
+            organisationIds = getOrganisationCounts(caseId, cleanupRequest).entrySet().stream()
+                .filter(organisation -> organisation.getValue().longValue() > 0)
+                .map(Map.Entry::getKey)
+                .toList();
+        } catch (RuntimeException exception) {
+            failures.add(new FunctionalTestException("Could not read organisation counts for case " + caseId,
+                                                     exception));
+            return Map.of();
+        }
+        if (organisationIds.isEmpty()) {
+            return Map.of();
+        }
+
+        RequestSpecification prdRequest;
+        try {
+            prdRequest = authenticatedRequest("RD_PROFESSIONAL_API_BASE_URL", "BEFTA_IDAM_NOC_APPROVER", serviceToken);
+        } catch (ExecutionException | RuntimeException exception) {
+            failures.add(new FunctionalTestException("Could not initialise PRD cleanup for case " + caseId, exception));
+            return Map.of();
+        }
+
         Map<String, String> organisationsByUser = new LinkedHashMap<>();
         Set<String> ambiguousUsers = new HashSet<>();
-        try {
-            for (var organisation : getOrganisationCounts(createdCase.caseId(), cleanupRequest).entrySet()) {
-                if (organisation.getValue().longValue() > 0) {
-                    try {
-                        Response response = requireOk(given().spec(cleanupRequest)
-                            .baseUri(requiredEnvironmentVariable("RD_PROFESSIONAL_API_BASE_URL"))
-                            .queryParam("returnRoles", false)
-                            .get("/refdata/internal/v1/organisations/{orgId}/users", organisation.getKey()),
-                            "PRD GET organisation users");
-                        List<String> userIds = response.jsonPath().getList("users.userIdentifier", String.class);
-                        if (userIds == null || userIds.stream().anyMatch(id -> id == null || id.isBlank())) {
-                            throw new FunctionalTestException("Cleanup received invalid organisation users");
-                        }
-                        for (String userId : userIds) {
-                            if (ambiguousUsers.contains(userId)) {
-                                continue;
-                            }
-                            String previous = organisationsByUser.putIfAbsent(userId, organisation.getKey());
-                            if (previous != null && !previous.equals(organisation.getKey())) {
-                                organisationsByUser.remove(userId);
-                                ambiguousUsers.add(userId);
-                                failures.add(new FunctionalTestException(
-                                    "Cannot resolve cleanup organisation for user " + userId));
-                            }
-                        }
-                    } catch (RuntimeException exception) {
+        for (String organisationId : organisationIds) {
+            try {
+                Response response = requireOk(given().spec(prdRequest)
+                    .queryParam("returnRoles", false)
+                    .get("/refdata/internal/v1/organisations/{orgId}/users", organisationId),
+                    "PRD GET organisation users");
+                List<String> userIds = response.jsonPath().getList("users.userIdentifier", String.class);
+                if (userIds == null || userIds.stream().anyMatch(id -> id == null || id.isBlank())) {
+                    throw new FunctionalTestException("Cleanup received invalid organisation users");
+                }
+                for (String userId : userIds) {
+                    if (ambiguousUsers.contains(userId)) {
+                        continue;
+                    }
+                    String previous = organisationsByUser.putIfAbsent(userId, organisationId);
+                    if (previous != null && !previous.equals(organisationId)) {
+                        organisationsByUser.remove(userId);
+                        ambiguousUsers.add(userId);
                         failures.add(new FunctionalTestException(
-                            "Could not resolve cleanup users for organisation " + organisation.getKey(), exception));
+                            "Cannot resolve cleanup organisation for user " + userId));
                     }
                 }
+            } catch (RuntimeException exception) {
+                failures.add(new FunctionalTestException(
+                    "Could not resolve cleanup users for organisation " + organisationId, exception));
             }
-        } catch (RuntimeException exception) {
-            failures.add(new FunctionalTestException(
-                "Could not read organisation counts for case " + createdCase.caseId(), exception));
         }
 
         return organisationsByUser;
@@ -243,21 +262,22 @@ public class CaseUsersCleanupHooks {
         return counts == null ? Map.of() : counts;
     }
 
-    private static RequestSpecification cleanupRequest() throws ExecutionException {
-        UserData user = new UserData(requiredEnvironmentVariable("BEFTA_IDAM_CAA_USERNAME"),
-                                     requiredEnvironmentVariable("BEFTA_IDAM_CAA_PASSWORD"));
+    private static RequestSpecification authenticatedRequest(String baseUrlVariable, String userVariablePrefix,
+                                                              String serviceToken) throws ExecutionException {
+        UserData user = new UserData(requiredEnvironmentVariable(userVariablePrefix + "_USERNAME"),
+                                     requiredEnvironmentVariable(userVariablePrefix + "_PASSWORD"));
         BeftaMain.getAdapter().authenticate(user, "xuiwebapp");
         return given()
-            .baseUri(requiredEnvironmentVariable("CCD_DATA_STORE_API_BASE_URL"))
+            .baseUri(requiredEnvironmentVariable(baseUrlVariable))
             .contentType(ContentType.JSON)
             .header("Authorization", "Bearer " + user.getAccessToken())
-            .header("ServiceAuthorization", BeftaMain.getAdapter().getNewS2SToken("aac_manage_case_assignment"));
+            .header("ServiceAuthorization", serviceToken);
     }
 
     private static String requiredEnvironmentVariable(String name) {
         String value = System.getenv(name);
         if (value == null || value.isBlank()) {
-            throw new FunctionalTestException("Cannot initialise Data Store cleanup: " + name + " is not set");
+            throw new FunctionalTestException("Cannot initialise cleanup: " + name + " is not set");
         }
         return value;
     }

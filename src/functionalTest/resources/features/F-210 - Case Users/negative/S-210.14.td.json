@@ -1,0 +1,23 @@
+{
+  "_guid_": "S-210.14",
+  "_extends_": "F-210_Validation_Base",
+  "title": "POST rejects an invalid case ID",
+  "operationName": "Add Case-Assigned Users and Roles",
+  "method": "POST",
+  "request": {
+    "body": {
+      "case_users": [
+        {
+          "case_id": "1234",
+          "user_id": "${[scenarioContext][testData][users][assignee][id]}",
+          "case_role": "[Claimant]"
+        }
+      ]
+    }
+  },
+  "expectedResponse": {
+    "body": {
+      "message": "Invalid data provided for the following inputs to the request:\nCase ID has to be a valid 16-digit Luhn number"
+    }
+  }
+}

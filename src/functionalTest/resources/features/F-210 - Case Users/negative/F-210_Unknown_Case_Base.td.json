@@ -1,0 +1,23 @@
+{
+  "_guid_": "F-210_Unknown_Case_Base",
+  "_extends_": "F-210_Base",
+  "request": {
+    "body": {
+      "case_users": [
+        {
+          "case_id": "9999999999999995",
+          "user_id": "${[scenarioContext][testData][users][assignee][id]}",
+          "case_role": "[Claimant]"
+        }
+      ]
+    }
+  },
+  "expectedResponse": {
+    "_extends_": "ACA_404_Response",
+    "responseMessage": "Not Found",
+    "body": {
+      "message": "Case could not be found",
+      "errors": []
+    }
+  }
+}

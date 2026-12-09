@@ -1,0 +1,12 @@
+{
+  "_guid_": "F-210_Remove_Case_User",
+  "_extends_": "F-210_Add_Case_User",
+  "operationName": "Remove Case-Assigned Users and Roles",
+  "method": "DELETE",
+  "expectedResponse": {
+    "_extends_": "Common_200_Response",
+    "body": {
+      "status_message": "Case-User-Role assignments removed successfully"
+    }
+  }
+}

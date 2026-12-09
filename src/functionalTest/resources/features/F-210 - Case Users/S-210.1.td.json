@@ -1,0 +1,17 @@
+{
+  "_guid_": "S-210.1",
+  "_extends_": "F-210_Add_Case_User",
+  "title": "Add a case-user role through AAC",
+  "request": {
+    "body": {
+      "case_users": [
+        "__befta_replace__",
+        {
+          "case_id": "${[scenarioContext][childContexts][F-210_Case_Creation][testData][actualResponse][body][id]}",
+          "user_id": "${[scenarioContext][testData][users][assignee][id]}",
+          "case_role": "[Claimant]"
+        }
+      ]
+    }
+  }
+}

@@ -1,49 +1,18 @@
 {
   "_guid_": "S-210.1",
+  "_extends_": "F-210_Test_Data_Base",
   "title": "A caseworker prepares a notice of change for a represented party",
-  "productName": "Manage Case Assignment Microservice",
-  "operationName": "PrepareNoticeOfChange",
-  "method": "POST",
-  "uri": "noc/noc-prepare",
-  "s2sClientId": "ccd_data",
-  "userTokenClientId": "xuiwebapp",
-  "users": {
-    "invokingUser": {
-      "_extends_": "ACA_Users_Caseworker_CAA"
-    }
-  },
   "specs": [
     "system user - with caseworker-caa IdAM role",
     "contains a case with a represented applicant and an unrepresented respondent",
     "sets the applicant solicitor as the only selectable role and adds a request timestamp"
   ],
   "request": {
-    "_extends_": "Common_Request",
     "body": {
-      "event_id": "prepareOrganisation",
       "case_details": {
-        "id": "4444333322221111",
-        "jurisdiction": "BEFTA_MASTER",
-        "case_type_id": "FT_NoCCaseType",
-        "state": "CaseCreated",
-        "security_classification": "PUBLIC",
         "case_data": {
           "changeOrganisationRequestField": {
-            "CaseRoleId": null,
-            "OrganisationToAdd": null,
-            "OrganisationToRemove": null
-          },
-          "applicantOrganisationPolicy": {
-            "OrgPolicyCaseAssignedRole": "[ApplicantSolicitor]",
-            "Organisation": {
-              "OrganisationID": "Org1"
-            }
-          },
-          "respondentOrganisationPolicy": {
-            "OrgPolicyCaseAssignedRole": "[RespondentSolicitor]",
-            "Organisation": {
-              "OrganisationID": null
-            }
+            "CaseRoleId": null
           }
         }
       }

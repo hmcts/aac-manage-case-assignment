@@ -1,0 +1,45 @@
+{
+  "_guid_": "F-210_Test_Data_Base",
+  "productName": "Manage Case Assignment Microservice",
+  "operationName": "PrepareNoticeOfChange",
+  "method": "POST",
+  "uri": "noc/noc-prepare",
+  "s2sClientId": "ccd_data",
+  "userTokenClientId": "xuiwebapp",
+  "users": {
+    "invokingUser": {
+      "_extends_": "ACA_Users_Caseworker_CAA"
+    }
+  },
+  "request": {
+    "_extends_": "Common_Request",
+    "body": {
+      "event_id": "prepareOrganisation",
+      "case_details": {
+        "id": "4444333322221111",
+        "jurisdiction": "BEFTA_MASTER",
+        "case_type_id": "FT_NoCCaseType",
+        "state": "CaseCreated",
+        "security_classification": "PUBLIC",
+        "case_data": {
+          "changeOrganisationRequestField": {
+            "OrganisationToAdd": null,
+            "OrganisationToRemove": null
+          },
+          "applicantOrganisationPolicy": {
+            "OrgPolicyCaseAssignedRole": "[ApplicantSolicitor]",
+            "Organisation": {
+              "OrganisationID": "Org1"
+            }
+          },
+          "respondentOrganisationPolicy": {
+            "OrgPolicyCaseAssignedRole": "[RespondentSolicitor]",
+            "Organisation": {
+              "OrganisationID": null
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -7,6 +7,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import uk.gov.hmcts.reform.idam.client.models.UserInfo;
 import uk.gov.hmcts.reform.managecase.client.datastore.CaseDetails;
@@ -223,12 +226,14 @@ class PrepareNoCServiceTest {
             assertThat(exception.getMessage(), is(NOC_REQUEST_ONGOING));
         }
 
-        @Test
-        @DisplayName("should error when Jurisdiction is missing")
-        void shouldErrorWhenMissingJurisdiction() {
+        @ParameterizedTest
+        @NullAndEmptySource
+        @ValueSource(strings = {" "})
+        @DisplayName("should error when jurisdiction is missing or blank")
+        void shouldErrorWhenJurisdictionIsMissingOrBlank(String jurisdiction) {
             CaseDetails caseDetails = CaseDetails.builder()
                 .id(REFERENCE)
-                .jurisdiction(null)
+                .jurisdiction(jurisdiction)
                 .caseTypeId(CASE_TYPE)
                 .build();
 
@@ -239,13 +244,15 @@ class PrepareNoCServiceTest {
             assertThat(exception.getMessage(), is(JURISDICTION_CANNOT_BE_BLANK));
         }
 
-        @Test
-        @DisplayName("should error when CaseType is missing")
-        void shouldErrorWhenMissingCaseType() {
-
+        @ParameterizedTest
+        @NullAndEmptySource
+        @ValueSource(strings = {" "})
+        @DisplayName("should error when case type is missing or blank")
+        void shouldErrorWhenCaseTypeIsMissingOrBlank(String caseTypeId) {
             CaseDetails caseDetails = CaseDetails.builder()
                 .id(REFERENCE)
                 .jurisdiction(JURISDICTION)
+                .caseTypeId(caseTypeId)
                 .build();
 
             ValidationException exception = assertThrows(

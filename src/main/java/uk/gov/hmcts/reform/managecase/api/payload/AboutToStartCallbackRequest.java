@@ -9,6 +9,9 @@ import lombok.NoArgsConstructor;
 import uk.gov.hmcts.reform.managecase.client.datastore.CaseDetails;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+
+import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.CASE_DETAILS_REQUIRED;
 
 @Getter
 @AllArgsConstructor
@@ -24,6 +27,7 @@ public class AboutToStartCallbackRequest {
     private CaseDetails caseDetailsBefore;
 
     @Valid
+    @NotNull(message = CASE_DETAILS_REQUIRED)
     @JsonProperty("case_details")
     private CaseDetails caseDetails;
 }

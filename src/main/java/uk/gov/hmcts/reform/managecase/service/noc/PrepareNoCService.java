@@ -32,6 +32,7 @@ import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.C
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.INVALID_CASE_ROLE_FIELD;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.JURISDICTION_CANNOT_BE_BLANK;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.NOC_REQUEST_ONGOING;
+import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.NO_DATA_PROVIDED;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.NO_ORGANISATION_ID_IN_ANY_ORG_POLICY;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.NO_ORGANISATION_POLICY_ON_CASE_DATA;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.NO_SOLICITOR_ORGANISATION_RECORDED_IN_ORG_POLICY;
@@ -66,6 +67,7 @@ public class PrepareNoCService {
 
         validate(isBlank(jurisdiction), JURISDICTION_CANNOT_BE_BLANK);
         validate(isBlank(caseTypeId), CASE_TYPE_ID_EMPTY);
+        validate(caseDetails.getData() == null, NO_DATA_PROVIDED);
 
         List<OrganisationPolicy> orgPolicies = findPolicies(caseDetails);
         validate(orgPolicies.isEmpty(), NO_ORGANISATION_POLICY_ON_CASE_DATA);

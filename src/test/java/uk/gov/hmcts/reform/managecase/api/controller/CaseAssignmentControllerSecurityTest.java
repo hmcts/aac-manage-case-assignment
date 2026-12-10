@@ -9,13 +9,15 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import uk.gov.hmcts.reform.authorisation.filters.ServiceAuthFilter;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import uk.gov.hmcts.reform.authorisation.exceptions.InvalidTokenException;
+import uk.gov.hmcts.reform.authorisation.filters.ServiceAuthFilter;
 import uk.gov.hmcts.reform.authorisation.validators.AuthTokenValidator;
 import uk.gov.hmcts.reform.managecase.config.MapperConfig;
 import uk.gov.hmcts.reform.managecase.config.SecurityConfiguration;
@@ -26,8 +28,8 @@ import uk.gov.hmcts.reform.managecase.service.CaseAssignmentService;
 import java.time.Instant;
 import java.util.List;
 
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
+import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -45,11 +47,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 class CaseAssignmentControllerSecurityTest {
 
+    private static final String CASE_ID = "1588234985453946";
+    private static final String USER_TOKEN = "user-token";
+    private static final String SERVICE_TOKEN = "s2s-token";
+
     @MockitoBean
     private CaseAssignmentService service;
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
+
+    @MockitoBean
+    private AuthTokenValidator authTokenValidator;
 
     @MockitoBean
     private IdamRepository idamRepository;
@@ -65,46 +74,77 @@ class CaseAssignmentControllerSecurityTest {
 
     @BeforeEach
     void setUp() {
-        when(jwtDecoder.decode(anyString())).thenReturn(jwt());
-        when(service.getCaseAssignments(List.of("1588234985453946"))).thenReturn(List.of());
+        when(jwtDecoder.decode(USER_TOKEN)).thenReturn(jwt());
+        when(authTokenValidator.getServiceName("Bearer " + SERVICE_TOKEN)).thenReturn("xui_webapp");
+        when(service.getCaseAssignments(List.of(CASE_ID))).thenReturn(List.of());
     }
 
     @Test
     void rejectsUnauthenticatedRequest() throws Exception {
-        mockMvc.perform(get(CaseAssignmentController.CASE_ASSIGNMENTS_PATH)
-                .param("case_ids", "1588234985453946"))
+        mockMvc.perform(getCaseAssignments())
             .andExpect(status().isUnauthorized());
     }
 
     @Test
     void allowsRequestWithValidUserAndServiceTokens() throws Exception {
-        mockMvc.perform(get(CaseAssignmentController.CASE_ASSIGNMENTS_PATH)
-                .param("case_ids", "1588234985453946")
-                .header("Authorization", "Bearer user-token")
-                .header(ServiceAuthFilter.AUTHORISATION, "s2s-token"))
+        mockMvc.perform(getCaseAssignments()
+                .header(AUTHORIZATION, "Bearer " + USER_TOKEN)
+                .header(ServiceAuthFilter.AUTHORISATION, SERVICE_TOKEN))
             .andExpect(status().isOk());
     }
 
     @Test
     void rejectsRequestWithValidUserButMissingServiceToken() throws Exception {
-        mockMvc.perform(get(CaseAssignmentController.CASE_ASSIGNMENTS_PATH)
-                .param("case_ids", "1588234985453946")
-                .header("Authorization", "Bearer user-token"))
+        mockMvc.perform(getCaseAssignments()
+                .header(AUTHORIZATION, "Bearer " + USER_TOKEN))
             .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void rejectsRequestWithInvalidServiceToken() throws Exception {
-        mockMvc.perform(get(CaseAssignmentController.CASE_ASSIGNMENTS_PATH)
-                .param("case_ids", "1588234985453946")
-                .header("Authorization", "Bearer user-token")
-                .header(ServiceAuthFilter.AUTHORISATION, "Bearer rejected-s2s-token"))
+    void rejectsRequestWithValidServiceButMissingUserToken() throws Exception {
+        mockMvc.perform(getCaseAssignments()
+                .header(ServiceAuthFilter.AUTHORISATION, SERVICE_TOKEN))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void rejectsRequestWithValidServiceButInvalidUserToken() throws Exception {
+        when(jwtDecoder.decode("invalid-user-token")).thenThrow(new BadJwtException("Invalid user token"));
+
+        mockMvc.perform(getCaseAssignments()
+                .header(AUTHORIZATION, "Bearer invalid-user-token")
+                .header(ServiceAuthFilter.AUTHORISATION, SERVICE_TOKEN))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void rejectsRequestWithValidUserButInvalidServiceToken() throws Exception {
+        when(authTokenValidator.getServiceName("Bearer invalid-s2s-token"))
+            .thenThrow(new InvalidTokenException("Invalid service token"));
+
+        mockMvc.perform(getCaseAssignments()
+                .header(AUTHORIZATION, "Bearer " + USER_TOKEN)
+                .header(ServiceAuthFilter.AUTHORISATION, "Bearer invalid-s2s-token"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void rejectsRequestWithServiceOutsideTheAllowlist() throws Exception {
+        when(authTokenValidator.getServiceName("Bearer unallowlisted-s2s-token")).thenReturn("other-service");
+
+        mockMvc.perform(getCaseAssignments()
+                .header(AUTHORIZATION, "Bearer " + USER_TOKEN)
+                .header(ServiceAuthFilter.AUTHORISATION, "Bearer unallowlisted-s2s-token"))
             .andExpect(status().isForbidden());
+    }
+
+    private MockHttpServletRequestBuilder getCaseAssignments() {
+        return get(CaseAssignmentController.CASE_ASSIGNMENTS_PATH).param("case_ids", CASE_ID);
     }
 
     private Jwt jwt() {
         Instant now = Instant.now();
-        return Jwt.withTokenValue("user-token")
+        return Jwt.withTokenValue(USER_TOKEN)
             .header("alg", "none")
             .claim("sub", "user-id")
             .issuedAt(now)
@@ -118,32 +158,6 @@ class CaseAssignmentControllerSecurityTest {
         @Bean
         ServiceAuthFilter serviceAuthFilter(AuthTokenValidator authTokenValidator) {
             return new ServiceAuthFilter(authTokenValidator, List.of("xui_webapp"));
-        }
-
-        @Bean
-        AuthTokenValidator authTokenValidator() {
-            return new AuthTokenValidator() {
-                @Override
-                public void validate(String token) {
-                    rejectInvalidToken(token);
-                }
-
-                @Override
-                public void validate(String token, List<String> roles) {
-                    rejectInvalidToken(token);
-                }
-
-                @Override
-                public String getServiceName(String token) {
-                    return token.contains("rejected-s2s-token") ? "invalid-service" : "xui_webapp";
-                }
-
-                private void rejectInvalidToken(String token) {
-                    if (token.contains("rejected-s2s-token")) {
-                        throw new InvalidTokenException("invalid service token");
-                    }
-                }
-            };
         }
     }
 }

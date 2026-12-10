@@ -385,7 +385,9 @@ public class NoticeOfChangeController {
             + "\n6) " + ValidationError.NO_ORGANISATION_ID_IN_ANY_ORG_POLICY
             + "\n7) " + ValidationError.ORG_POLICY_CASE_ROLE_NOT_IN_CASE_DEFINITION
             + "\n8) " + ValidationError.INVALID_CASE_ROLE_FIELD
-            + "\n9) " + ValidationError.CHANGE_ORG_REQUEST_FIELD_MISSING_OR_INVALID,
+            + "\n9) " + ValidationError.CHANGE_ORG_REQUEST_FIELD_MISSING_OR_INVALID
+            + "\n10) " + ValidationError.CASE_DETAILS_REQUIRED
+            + "\n11) " + ValidationError.NO_DATA_PROVIDED,
         content = @Content(
             schema = @Schema(implementation = ApiError.class),
             mediaType = APPLICATION_JSON_VALUE,

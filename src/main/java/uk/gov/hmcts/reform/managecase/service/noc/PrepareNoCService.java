@@ -25,7 +25,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static java.lang.String.format;
-import static java.util.stream.Collectors.toList;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.CASE_TYPE_ID_EMPTY;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.CHANGE_ORG_REQUEST_FIELD_MISSING_OR_INVALID;
@@ -139,7 +138,7 @@ public class PrepareNoCService {
                                                            String changeOfRequestFieldName) {
         List<DynamicListElement> dynamicListElements = caseRolesDefinition.stream()
             .map(caseRole -> DynamicListElement.builder().code(caseRole.getId()).label(caseRole.getName()).build())
-            .collect(toList());
+            .toList();
         ObjectNode dynamicList = jacksonUtils.createDynamicList(dynamicListElements.get(0), dynamicListElements);
 
         JsonNode cor = data.get(changeOfRequestFieldName);
@@ -167,7 +166,7 @@ public class PrepareNoCService {
                 && organisationId.equalsIgnoreCase(policy.getOrganisation().getOrganisationID()))
             .map(OrganisationPolicy::getOrgPolicyCaseAssignedRole)
             .map(String::trim)
-            .collect(toList());
+            .toList();
     }
 
     private List<String> findOrgPolicyRolesWithNonNullOrganisationId(List<OrganisationPolicy> policies) {
@@ -175,14 +174,14 @@ public class PrepareNoCService {
             .filter(policy -> policy.getOrganisation() != null && policy.getOrganisation().getOrganisationID() != null)
             .map(OrganisationPolicy::getOrgPolicyCaseAssignedRole)
             .map(String::trim)
-            .collect(toList());
+            .toList();
     }
 
     private List<OrganisationPolicy> findPolicies(CaseDetails caseDetails) {
         List<JsonNode> policyNodes = caseDetails.findOrganisationPolicyNodes();
         return policyNodes.stream()
             .map(node -> jacksonUtils.convertValue(node, OrganisationPolicy.class))
-            .collect(toList());
+            .toList();
     }
 
     private boolean isInvokingUserSolicitor(String jurisdiction) {

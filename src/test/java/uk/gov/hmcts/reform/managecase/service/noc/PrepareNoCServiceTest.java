@@ -46,6 +46,7 @@ import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.C
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.INVALID_CASE_ROLE_FIELD;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.JURISDICTION_CANNOT_BE_BLANK;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.NOC_REQUEST_ONGOING;
+import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.NO_DATA_PROVIDED;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.NO_ORGANISATION_POLICY_ON_CASE_DATA;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.NO_SOLICITOR_ORGANISATION_RECORDED_IN_ORG_POLICY;
 import static uk.gov.hmcts.reform.managecase.client.datastore.CaseDetails.CASE_ROLE_ID;
@@ -260,6 +261,21 @@ class PrepareNoCServiceTest {
                 () -> prepareNoCService.prepareNoCRequest(caseDetails)
             );
             assertThat(exception.getMessage(), is(CASE_TYPE_ID_EMPTY));
+        }
+
+        @Test
+        void shouldErrorWhenCaseDataIsMissing() {
+            CaseDetails caseDetails = CaseDetails.builder()
+                .id(REFERENCE)
+                .jurisdiction(JURISDICTION)
+                .caseTypeId(CASE_TYPE)
+                .build();
+
+            ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> prepareNoCService.prepareNoCRequest(caseDetails)
+            );
+            assertThat(exception.getMessage(), is(NO_DATA_PROVIDED));
         }
 
         @Test

@@ -1,0 +1,32 @@
+{
+  "_guid_": "S-210.3",
+  "_extends_": "F-210_Test_Data_Base",
+  "title": "NoC preparation fails when the case policies omit the solicitor's organisation",
+  "specs": [
+    "Richard - a solicitor with an organisation in the case jurisdiction",
+    "contains case organisation policies that omit Richard's organisation"
+  ],
+  "users": {
+    "invokingUser": {
+      "_extends_": "ACA_Users_Richard"
+    }
+  },
+  "request": {
+    "body": {
+      "case_details": {
+        "case_data": {
+          "changeOrganisationRequestField": {
+            "CaseRoleId": null
+          }
+        }
+      }
+    }
+  },
+  "expectedResponse": {
+    "_extends_": "ACA_400_Response",
+    "body": {
+      "message": "The organisation of the solicitor is not recorded in an organisation policy on the case.",
+      "errors": []
+    }
+  }
+}

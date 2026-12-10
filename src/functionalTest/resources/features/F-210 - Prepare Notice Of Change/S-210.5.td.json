@@ -1,0 +1,30 @@
+{
+  "_guid_": "S-210.5",
+  "_extends_": "F-210_Test_Data_Base",
+  "title": "NoC preparation fails when a policy role is missing from the CCD case definition",
+  "specs": [
+    "system user - with caseworker-caa IdAM role",
+    "contains an organisation policy with a role missing from the CCD case definition"
+  ],
+  "request": {
+    "body": {
+      "case_details": {
+        "case_data": {
+          "changeOrganisationRequestField": {
+            "CaseRoleId": null
+          },
+          "applicantOrganisationPolicy": {
+            "OrgPolicyCaseAssignedRole": "[UndefinedCaseRole]"
+          }
+        }
+      }
+    }
+  },
+  "expectedResponse": {
+    "_extends_": "ACA_400_Response",
+    "body": {
+      "message": "Missing OrganisationPolicy.OrgPolicyCaseAssignedRole [UndefinedCaseRole] in the case definition.",
+      "errors": []
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "_guid_": "S-210.2",
+  "_extends_": "F-210_Test_Data_Base",
+  "title": "An ongoing notice of change prevents a caseworker from preparing another",
+  "specs": [
+    "system user - with caseworker-caa IdAM role",
+    "contains an existing case role selection for the notice of change"
+  ],
+  "request": {
+    "body": {
+      "case_details": {
+        "case_data": {
+          "changeOrganisationRequestField": {
+            "CaseRoleId": {
+              "value": {
+                "code": "[ApplicantSolicitor]",
+                "label": "Applicant Solicitor"
+              },
+              "list_items": [
+                {
+                  "code": "[ApplicantSolicitor]",
+                  "label": "Applicant Solicitor"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "expectedResponse": {
+    "_extends_": "ACA_400_Response",
+    "body": {
+      "message": "Ongoing NoC request in progress",
+      "errors": []
+    }
+  }
+}

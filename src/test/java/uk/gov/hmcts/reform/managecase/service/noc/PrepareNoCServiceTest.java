@@ -7,6 +7,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import uk.gov.hmcts.reform.idam.client.models.UserInfo;
 import uk.gov.hmcts.reform.managecase.client.datastore.CaseDetails;
@@ -43,6 +46,7 @@ import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.C
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.INVALID_CASE_ROLE_FIELD;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.JURISDICTION_CANNOT_BE_BLANK;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.NOC_REQUEST_ONGOING;
+import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.NO_DATA_PROVIDED;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.NO_ORGANISATION_POLICY_ON_CASE_DATA;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.NO_SOLICITOR_ORGANISATION_RECORDED_IN_ORG_POLICY;
 import static uk.gov.hmcts.reform.managecase.client.datastore.CaseDetails.CASE_ROLE_ID;
@@ -223,12 +227,14 @@ class PrepareNoCServiceTest {
             assertThat(exception.getMessage(), is(NOC_REQUEST_ONGOING));
         }
 
-        @Test
-        @DisplayName("should error when Jurisdiction is missing")
-        void shouldErrorWhenMissingJurisdiction() {
+        @ParameterizedTest
+        @NullAndEmptySource
+        @ValueSource(strings = {" "})
+        @DisplayName("should error when jurisdiction is missing or blank")
+        void shouldErrorWhenJurisdictionIsMissingOrBlank(String jurisdiction) {
             CaseDetails caseDetails = CaseDetails.builder()
                 .id(REFERENCE)
-                .jurisdiction(null)
+                .jurisdiction(jurisdiction)
                 .caseTypeId(CASE_TYPE)
                 .build();
 
@@ -239,13 +245,15 @@ class PrepareNoCServiceTest {
             assertThat(exception.getMessage(), is(JURISDICTION_CANNOT_BE_BLANK));
         }
 
-        @Test
-        @DisplayName("should error when CaseType is missing")
-        void shouldErrorWhenMissingCaseType() {
-
+        @ParameterizedTest
+        @NullAndEmptySource
+        @ValueSource(strings = {" "})
+        @DisplayName("should error when case type is missing or blank")
+        void shouldErrorWhenCaseTypeIsMissingOrBlank(String caseTypeId) {
             CaseDetails caseDetails = CaseDetails.builder()
                 .id(REFERENCE)
                 .jurisdiction(JURISDICTION)
+                .caseTypeId(caseTypeId)
                 .build();
 
             ValidationException exception = assertThrows(
@@ -253,6 +261,21 @@ class PrepareNoCServiceTest {
                 () -> prepareNoCService.prepareNoCRequest(caseDetails)
             );
             assertThat(exception.getMessage(), is(CASE_TYPE_ID_EMPTY));
+        }
+
+        @Test
+        void shouldErrorWhenCaseDataIsMissing() {
+            CaseDetails caseDetails = CaseDetails.builder()
+                .id(REFERENCE)
+                .jurisdiction(JURISDICTION)
+                .caseTypeId(CASE_TYPE)
+                .build();
+
+            ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> prepareNoCService.prepareNoCRequest(caseDetails)
+            );
+            assertThat(exception.getMessage(), is(NO_DATA_PROVIDED));
         }
 
         @Test

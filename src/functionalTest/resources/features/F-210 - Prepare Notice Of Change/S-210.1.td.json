@@ -1,0 +1,63 @@
+{
+  "_guid_": "S-210.1",
+  "_extends_": "F-210_Test_Data_Base",
+  "title": "A caseworker prepares a notice of change for a represented party",
+  "specs": [
+    "system user - with caseworker-caa IdAM role",
+    "contains a case with a represented applicant and an unrepresented respondent",
+    "sets the applicant solicitor as the only selectable role and adds a request timestamp"
+  ],
+  "request": {
+    "body": {
+      "case_details": {
+        "case_data": {
+          "changeOrganisationRequestField": {
+            "CaseRoleId": null
+          }
+        }
+      }
+    }
+  },
+  "expectedResponse": {
+    "_extends_": "Common_200_Response",
+    "body": {
+      "data": {
+        "changeOrganisationRequestField": {
+          "CaseRoleId": {
+            "value": {
+              "code": "[ApplicantSolicitor]",
+              "label": "Applicant Solicitor"
+            },
+            "list_items": [
+              {
+                "code": "[ApplicantSolicitor]",
+                "label": "Applicant Solicitor"
+              }
+            ]
+          },
+          "OrganisationToAdd": null,
+          "OrganisationToRemove": null,
+          "RequestTimestamp": "[[ANY_TIMESTAMP_NOT_NULLABLE]]"
+        },
+        "applicantOrganisationPolicy": {
+          "OrgPolicyCaseAssignedRole": "[ApplicantSolicitor]",
+          "Organisation": {
+            "OrganisationID": "Org1"
+          }
+        },
+        "respondentOrganisationPolicy": {
+          "OrgPolicyCaseAssignedRole": "[RespondentSolicitor]",
+          "Organisation": {
+            "OrganisationID": null
+          }
+        }
+      },
+      "data_classification": null,
+      "security_classification": "PUBLIC",
+      "significant_item": null,
+      "state": "CaseCreated",
+      "errors": null,
+      "warnings": null
+    }
+  }
+}

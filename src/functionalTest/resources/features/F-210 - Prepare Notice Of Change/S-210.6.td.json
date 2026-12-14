@@ -3,18 +3,18 @@
   "_extends_": "F-210_Test_Data_Base",
   "title": "A solicitor prepares a notice of change for a party represented by their organisation",
   "specs": [
-    "Richard - a solicitor with an organisation in the case jurisdiction",
-    "contains policies for Richard's organisation and another organisation",
+    "Jane - a solicitor with an organisation in the case jurisdiction",
+    "contains policies for Jane's organisation and another organisation",
     "sets the respondent solicitor as the only selectable role"
   ],
   "users": {
     "invokingUser": {
-      "_extends_": "ACA_Users_Richard"
+      "_extends_": "ACA_Users_CAA_Jane"
     }
   },
   "prerequisites": [
     {
-      "Get_Organisation_Identifier": "F-210_Get_Organisation_Identifier_For_Richard"
+      "Get_Organisation_Identifier": "F-210_Get_Organisation_Identifier_For_Jane"
     }
   ],
   "request": {

@@ -230,6 +230,8 @@ public class NoticeOfChangeController {
             6. No answer has been provided for question ID '%s'
             7. No OrganisationPolicy exists on the case for the case role '%s'
             8. The requestor has answered questions uniquely identifying a litigant that they are already representing
+            9. Submitted answer entry must not be null
+            10. 'question_id' is required for each submitted answer
             """,
         content = @Content(
             mediaType = APPLICATION_JSON_VALUE,

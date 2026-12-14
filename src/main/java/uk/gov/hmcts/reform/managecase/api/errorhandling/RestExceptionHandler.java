@@ -35,7 +35,9 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
         NoCValidationError.NOC_CASE_ID_EMPTY,
         NoCValidationError.NOC_CASE_ID_INVALID,
         NoCValidationError.NOC_CASE_ID_INVALID_LENGTH,
-        NoCValidationError.NOC_CHALLENGE_QUESTION_ANSWERS_EMPTY
+        NoCValidationError.NOC_CHALLENGE_QUESTION_ANSWERS_EMPTY,
+        NoCValidationError.NOC_ANSWER_ENTRY_NULL,
+        NoCValidationError.NOC_QUESTION_ID_REQUIRED
     );
 
     @Override

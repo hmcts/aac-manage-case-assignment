@@ -17,6 +17,8 @@ public enum NoCValidationError {
     CASE_ID_EMPTY("Case ID can not be empty", "case-id-empty"),
     CHALLENGE_QUESTION_ANSWERS_EMPTY("Challenge question answers can not be empty",
                                      "answers-empty"),
+    ANSWER_ENTRY_NULL("Submitted answer entry must not be null", "answer-entry-null"),
+    QUESTION_ID_REQUIRED("'question_id' is required for each submitted answer", "question-id-required"),
     INVALID_CASE_ROLE_FIELD("CaseRole field within ChangeOrganisationRequest "
         + "matched none or more than one OrganisationPolicy on the case", "invalid-case-role"),
     REQUESTOR_ALREADY_REPRESENTS("The requestor has answered questions uniquely identifying"
@@ -45,6 +47,8 @@ public enum NoCValidationError {
     public static final String NOC_CASE_ID_INVALID_LENGTH = "Noc Case ID has to be 16-digits long";
     public static final String NOC_CASE_ID_EMPTY = "Noc Case ID can not be empty";
     public static final String NOC_CHALLENGE_QUESTION_ANSWERS_EMPTY = "Noc Challenge question answers can not be empty";
+    public static final String NOC_ANSWER_ENTRY_NULL = "Noc Submitted answer entry must not be null";
+    public static final String NOC_QUESTION_ID_REQUIRED = "Noc 'question_id' is required for each submitted answer";
 
     private final String errorMessage;
     private final String errorCode;

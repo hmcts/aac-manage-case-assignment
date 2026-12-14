@@ -51,3 +51,14 @@ Feature: F-210: Prepare Notice Of Change
     And it is submitted to call the [PrepareNoticeOfChange] operation of [Manage Case Assignment Microservice],
     Then a negative response is received,
     And the response has all the details as expected.
+
+  @S-210.6
+  Scenario: A solicitor prepares a notice of change for a party represented by their organisation
+    Given an appropriate test context as detailed in the test data source,
+    And a user [Richard - a solicitor with an organisation in the case jurisdiction],
+    When a request is prepared with appropriate values,
+    And the request [contains policies for Richard's organisation and another organisation],
+    And it is submitted to call the [PrepareNoticeOfChange] operation of [Manage Case Assignment Microservice],
+    Then a positive response is received,
+    And the response has all the details as expected,
+    And the response [sets the respondent solicitor as the only selectable role].

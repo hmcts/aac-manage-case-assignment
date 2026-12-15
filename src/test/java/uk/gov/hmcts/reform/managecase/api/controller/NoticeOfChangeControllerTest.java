@@ -466,6 +466,23 @@ public class NoticeOfChangeControllerTest {
                 .andExpect(jsonPath("$.status_message", is(REQUEST_NOTICE_OF_CHANGE_STATUS_MESSAGE)));
         }
 
+        @Test
+        void shouldAcceptAnAnswerWithANullValue() throws Exception {
+            mockMvc.perform(post("/noc" + REQUEST_NOTICE_OF_CHANGE_PATH)
+                .contentType(APPLICATION_JSON_VALUE)
+                .content("""
+                    {
+                      "case_id": "%s",
+                      "answers": [{"question_id": "question", "value": null}]
+                    }
+                    """.formatted(CASE_ID)))
+                .andExpect(status().isCreated());
+
+            ArgumentCaptor<VerifyNoCAnswersRequest> captor = ArgumentCaptor.forClass(VerifyNoCAnswersRequest.class);
+            verify(verifyNoCAnswersService).verifyNoCAnswers(captor.capture());
+            assertThat(captor.getValue().getAnswers()).containsExactly(new SubmittedChallengeAnswer("question", null));
+        }
+
         @DisplayName("should error if request NoC request body is empty")
         @Test
         void shouldFailWithBadRequestForEmptyBody() throws Exception {

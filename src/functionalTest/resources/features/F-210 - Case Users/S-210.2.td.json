@@ -1,0 +1,10 @@
+{
+  "_guid_": "S-210.2",
+  "_extends_": "F-210_Get_Case_User",
+  "title": "Get the invoking user's assigned case role through AAC",
+  "request": {
+    "queryParams": {
+      "case_ids": "${[scenarioContext][childContexts][F-210_Case_Creation][testData][actualResponse][body][id]}"
+    }
+  }
+}

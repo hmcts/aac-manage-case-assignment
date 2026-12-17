@@ -1,0 +1,18 @@
+{
+  "_guid_": "S-210.16",
+  "_extends_": "F-210_Validation_Base",
+  "title": "GET rejects a blank user ID",
+  "operationName": "Get Case-Assigned Users and Roles",
+  "method": "GET",
+  "request": {
+    "queryParams": {
+      "case_ids": "9999999999999995",
+      "user_ids": " "
+    }
+  },
+  "expectedResponse": {
+    "body": {
+      "message": "Invalid data provided for the following inputs to the request:\nUser ID is not valid"
+    }
+  }
+}

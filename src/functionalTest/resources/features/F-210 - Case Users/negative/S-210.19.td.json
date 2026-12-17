@@ -1,0 +1,23 @@
+{
+  "_guid_": "S-210.19",
+  "_extends_": "F-210_Validation_Base",
+  "title": "POST rejects a malformed case role",
+  "operationName": "Add Case-Assigned Users and Roles",
+  "method": "POST",
+  "request": {
+    "body": {
+      "case_users": [
+        {
+          "case_id": "9999999999999995",
+          "user_id": "${[scenarioContext][testData][users][assignee][id]}",
+          "case_role": "Claimant"
+        }
+      ]
+    }
+  },
+  "expectedResponse": {
+    "body": {
+      "message": "Invalid data provided for the following inputs to the request:\nCase role name format is invalid"
+    }
+  }
+}

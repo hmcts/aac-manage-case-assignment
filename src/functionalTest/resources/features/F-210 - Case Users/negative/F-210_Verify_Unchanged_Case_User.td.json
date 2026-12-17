@@ -1,0 +1,7 @@
+{
+  "_guid_": "F-210_Verify_Unchanged_Case_User",
+  "_extends_": "F-210_Get_Case_User",
+  "specs": [
+    "by Benjamin to verify the existing assignment is unchanged"
+  ]
+}

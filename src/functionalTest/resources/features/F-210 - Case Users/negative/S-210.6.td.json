@@ -1,0 +1,21 @@
+{
+  "_guid_": "S-210.6",
+  "_extends_": "F-210_Missing_Token_Base",
+  "title": "DELETE rejects a missing user authentication token",
+  "operationName": "Remove Case-Assigned Users and Roles",
+  "method": "DELETE",
+  "request": {
+    "headers": {
+      "ServiceAuthorization": "[[DEFAULT_AUTO_VALUE]]"
+    },
+    "body": {
+      "case_users": [
+        {
+          "case_id": "9999999999999995",
+          "user_id": "${[scenarioContext][testData][users][assignee][id]}",
+          "case_role": "[Claimant]"
+        }
+      ]
+    }
+  }
+}

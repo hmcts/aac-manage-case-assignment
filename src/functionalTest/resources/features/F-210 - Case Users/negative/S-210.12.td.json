@@ -1,0 +1,17 @@
+{
+  "_guid_": "S-210.12",
+  "_extends_": "F-210_Validation_Base",
+  "title": "DELETE rejects an empty assignments list",
+  "operationName": "Remove Case-Assigned Users and Roles",
+  "method": "DELETE",
+  "request": {
+    "body": {
+      "case_users": []
+    }
+  },
+  "expectedResponse": {
+    "body": {
+      "message": "Invalid data provided for the following inputs to the request:\nCase user roles list is empty"
+    }
+  }
+}

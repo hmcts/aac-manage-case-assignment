@@ -1,0 +1,14 @@
+{
+  "_guid_": "F-210_Verify_No_Case_User",
+  "_extends_": "F-210_Get_Case_User",
+  "specs": [
+    "by Benjamin to verify his role was removed through AAC"
+  ],
+  "expectedResponse": {
+    "body": {
+      "case_users": [
+        "__befta_replace__"
+      ]
+    }
+  }
+}

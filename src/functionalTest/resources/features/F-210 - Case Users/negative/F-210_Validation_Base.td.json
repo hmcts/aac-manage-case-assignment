@@ -1,0 +1,10 @@
+{
+  "_guid_": "F-210_Validation_Base",
+  "_extends_": "F-210_Base",
+  "expectedResponse": {
+    "_extends_": "ACA_400_Response",
+    "body": {
+      "errors": []
+    }
+  }
+}

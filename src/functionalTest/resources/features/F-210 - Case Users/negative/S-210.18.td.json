@@ -1,0 +1,23 @@
+{
+  "_guid_": "S-210.18",
+  "_extends_": "F-210_Validation_Base",
+  "title": "DELETE rejects a blank user ID",
+  "operationName": "Remove Case-Assigned Users and Roles",
+  "method": "DELETE",
+  "request": {
+    "body": {
+      "case_users": [
+        {
+          "case_id": "9999999999999995",
+          "user_id": " ",
+          "case_role": "[Claimant]"
+        }
+      ]
+    }
+  },
+  "expectedResponse": {
+    "body": {
+      "message": "Invalid data provided for the following inputs to the request:\nUser ID is not valid"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "_guid_": "S-210.11",
+  "_extends_": "F-210_Validation_Base",
+  "title": "POST rejects an empty assignments list",
+  "operationName": "Add Case-Assigned Users and Roles",
+  "method": "POST",
+  "request": {
+    "body": {
+      "case_users": []
+    }
+  },
+  "expectedResponse": {
+    "body": {
+      "message": "Invalid data provided for the following inputs to the request:\nCase user roles list is empty"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "_guid_": "S-210.10",
+  "_extends_": "F-210_Base",
+  "title": "GET rejects another user's roles without permission",
+  "operationName": "Get Case-Assigned Users and Roles",
+  "method": "GET",
+  "request": {
+    "queryParams": {
+      "case_ids": "${[scenarioContext][childContexts][F-210_Case_Creation][testData][actualResponse][body][id]}",
+      "user_ids": "${[scenarioContext][testData][users][assignee][id]}"
+    }
+  },
+  "expectedResponse": {
+    "_extends_": "Common_Response",
+    "responseCode": 403,
+    "responseMessage": "Forbidden",
+    "headers": {
+      "_extends_": "Common_403_Response_Headers"
+    },
+    "body": {
+      "status": "FORBIDDEN",
+      "message": "Access to other user's case role assignments not granted",
+      "errors": []
+    }
+  }
+}

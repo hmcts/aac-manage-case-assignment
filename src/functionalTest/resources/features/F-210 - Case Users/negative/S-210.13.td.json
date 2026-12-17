@@ -1,0 +1,18 @@
+{
+  "_guid_": "S-210.13",
+  "_extends_": "F-210_Validation_Base",
+  "title": "GET rejects an invalid case ID",
+  "operationName": "Get Case-Assigned Users and Roles",
+  "method": "GET",
+  "request": {
+    "queryParams": {
+      "case_ids": "1234",
+      "user_ids": "${[scenarioContext][testData][users][invokingUser][id]}"
+    }
+  },
+  "expectedResponse": {
+    "body": {
+      "message": "Invalid data provided for the following inputs to the request:\nCase ID has to be a valid 16-digit Luhn number"
+    }
+  }
+}

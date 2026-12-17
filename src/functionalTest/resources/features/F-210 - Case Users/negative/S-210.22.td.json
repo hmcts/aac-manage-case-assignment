@@ -1,0 +1,7 @@
+{
+  "_guid_": "S-210.22",
+  "_extends_": "F-210_Unknown_Case_Base",
+  "title": "DELETE rejects an unknown case",
+  "operationName": "Remove Case-Assigned Users and Roles",
+  "method": "DELETE"
+}

@@ -36,6 +36,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -46,6 +47,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.actuate.autoconfigure.endpoint.web.CorsEndpointProperties;
@@ -76,6 +80,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.context.annotation.FilterType.ASSIGNABLE_TYPE;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -369,6 +374,41 @@ public class NoticeOfChangeControllerTest {
     }
 
     @Nested
+    @DisplayName("NoC answer request validation")
+    class MalformedNoticeOfChangeAnswers extends BaseWebMvcTest {
+
+        static Stream<Arguments> malformedAnswers() {
+            return Stream.of(VERIFY_NOC_ANSWERS, REQUEST_NOTICE_OF_CHANGE_PATH)
+                .flatMap(endpoint -> Stream.of(
+                    Arguments.of(endpoint, "null", "answer-entry-null", "Submitted answer entry must not be null"),
+                    Arguments.of(endpoint, "{\"value\":\"answer\"}", "question-id-required",
+                        "'question_id' is required for each submitted answer"),
+                    Arguments.of(endpoint, "{\"question_id\":null,\"value\":\"answer\"}", "question-id-required",
+                        "'question_id' is required for each submitted answer")
+                ));
+        }
+
+        @ParameterizedTest(name = "POST /noc{0} rejects answer {1}")
+        @MethodSource("malformedAnswers")
+        void shouldRejectMalformedAnswer(String endpoint, String answer, String errorCode, String errorMessage)
+            throws Exception {
+            mockMvc.perform(post("/noc" + endpoint)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "case_id": "%s",
+                      "answers": [%s]
+                    }
+                    """.formatted(CASE_ID, answer)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code", is(errorCode)))
+                .andExpect(jsonPath("$.errors", hasItem(errorMessage)));
+
+            verifyNoInteractions(verifyNoCAnswersService, requestNoticeOfChangeService);
+        }
+    }
+
+    @Nested
     @DisplayName("POST /noc/noc-requests")
     @SuppressWarnings({"PMD.AvoidDuplicateLiterals", "PMD.JUnitTestsShouldIncludeAssert", "PMD.ExcessiveImports"})
     class PostNoticeOfChangeRequest extends BaseWebMvcTest {
@@ -424,6 +464,23 @@ public class NoticeOfChangeControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(content().contentType(APPLICATION_JSON_VALUE))
                 .andExpect(jsonPath("$.status_message", is(REQUEST_NOTICE_OF_CHANGE_STATUS_MESSAGE)));
+        }
+
+        @Test
+        void shouldAcceptAnAnswerWithANullValue() throws Exception {
+            mockMvc.perform(post("/noc" + REQUEST_NOTICE_OF_CHANGE_PATH)
+                .contentType(APPLICATION_JSON_VALUE)
+                .content("""
+                    {
+                      "case_id": "%s",
+                      "answers": [{"question_id": "question", "value": null}]
+                    }
+                    """.formatted(CASE_ID)))
+                .andExpect(status().isCreated());
+
+            ArgumentCaptor<VerifyNoCAnswersRequest> captor = ArgumentCaptor.forClass(VerifyNoCAnswersRequest.class);
+            verify(verifyNoCAnswersService).verifyNoCAnswers(captor.capture());
+            assertThat(captor.getValue().getAnswers()).containsExactly(new SubmittedChallengeAnswer("question", null));
         }
 
         @DisplayName("should error if request NoC request body is empty")

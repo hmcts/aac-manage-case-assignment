@@ -13,6 +13,7 @@ import uk.gov.hmcts.reform.managecase.domain.SubmittedChallengeAnswer;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
@@ -37,5 +38,5 @@ public class VerifyNoCAnswersRequest {
     @NotEmpty(message = NoCValidationError.NOC_CHALLENGE_QUESTION_ANSWERS_EMPTY)
     @Schema(description = "Submitted challenge question answers", 
             requiredMode = RequiredMode.REQUIRED)
-    private List<@Valid SubmittedChallengeAnswer> answers;
+    private List<@NotNull(message = NoCValidationError.NOC_ANSWER_ENTRY_NULL) @Valid SubmittedChallengeAnswer> answers;
 }

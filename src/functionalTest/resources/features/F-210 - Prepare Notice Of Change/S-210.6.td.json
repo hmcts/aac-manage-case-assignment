@@ -1,0 +1,78 @@
+{
+  "_guid_": "S-210.6",
+  "_extends_": "F-210_Test_Data_Base",
+  "title": "A solicitor prepares a notice of change for a party represented by their organisation",
+  "specs": [
+    "Jane - a solicitor with an organisation in the case jurisdiction",
+    "contains policies for Jane's organisation and another organisation",
+    "sets the respondent solicitor as the only selectable role"
+  ],
+  "users": {
+    "invokingUser": {
+      "_extends_": "ACA_Users_CAA_Jane"
+    }
+  },
+  "prerequisites": [
+    {
+      "Get_Organisation_Identifier": "F-210_Get_Organisation_Identifier_For_Jane"
+    }
+  ],
+  "request": {
+    "body": {
+      "case_details": {
+        "case_data": {
+          "changeOrganisationRequestField": {
+            "CaseRoleId": null
+          },
+          "respondentOrganisationPolicy": {
+            "Organisation": {
+              "OrganisationID": "${[scenarioContext][childContexts][Get_Organisation_Identifier][testData][actualResponse][body][organisationIdentifier]}"
+            }
+          }
+        }
+      }
+    }
+  },
+  "expectedResponse": {
+    "_extends_": "Common_200_Response",
+    "body": {
+      "data": {
+        "changeOrganisationRequestField": {
+          "CaseRoleId": {
+            "value": {
+              "code": "[RespondentSolicitor]",
+              "label": "Respondent Solicitor"
+            },
+            "list_items": [
+              {
+                "code": "[RespondentSolicitor]",
+                "label": "Respondent Solicitor"
+              }
+            ]
+          },
+          "OrganisationToAdd": null,
+          "OrganisationToRemove": null,
+          "RequestTimestamp": "[[ANY_TIMESTAMP_NOT_NULLABLE]]"
+        },
+        "applicantOrganisationPolicy": {
+          "OrgPolicyCaseAssignedRole": "[ApplicantSolicitor]",
+          "Organisation": {
+            "OrganisationID": "Org1"
+          }
+        },
+        "respondentOrganisationPolicy": {
+          "OrgPolicyCaseAssignedRole": "[RespondentSolicitor]",
+          "Organisation": {
+            "OrganisationID": "${[scenarioContext][childContexts][Get_Organisation_Identifier][testData][actualResponse][body][organisationIdentifier]}"
+          }
+        }
+      },
+      "data_classification": null,
+      "security_classification": "PUBLIC",
+      "significant_item": null,
+      "state": "CaseCreated",
+      "errors": null,
+      "warnings": null
+    }
+  }
+}

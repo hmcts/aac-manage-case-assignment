@@ -8,6 +8,8 @@ import com.fasterxml.jackson.databind.node.TextNode;
 import com.fasterxml.jackson.module.paramnames.ParameterNamesModule;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 import uk.gov.hmcts.reform.managecase.domain.ChangeOrganisationRequest;
 
@@ -18,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import static java.lang.String.format;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static uk.gov.hmcts.reform.managecase.client.datastore.CaseDetails.ORGANISATION_TO_ADD;
 import static uk.gov.hmcts.reform.managecase.client.datastore.CaseDetails.ORGANISATION_TO_REMOVE;
 
 class CaseDetailsTest {
@@ -44,13 +47,12 @@ class CaseDetailsTest {
         assertEquals(COR_FIELD_NAME, result.get(), format("Field name should be %s", COR_FIELD_NAME));
     }
 
-    @Test
-    @DisplayName("Should return Optional.empty() when no ChangeOrganisationRequest field name")
-    void shouldReturnEmptyWhenNoChangeOrganisationRequestFieldName() throws Exception {
-
-        Map<String, JsonNode> data = dataWithoutChangeOrganisationRequest();
-
-        CaseDetails caseDetails = CaseDetails.builder().data(data).build();
+    @ParameterizedTest
+    @ValueSource(strings = {ORGANISATION_TO_ADD, ORGANISATION_TO_REMOVE})
+    @DisplayName("Should return Optional.empty() when a change request has only one organisation field")
+    void shouldReturnEmptyWhenChangeOrganisationRequestHasOnlyOneOrganisationField(String organisationField) {
+        JsonNode incompleteChangeRequest = JSON_NODE_FACTORY.objectNode().put(organisationField, "test value");
+        CaseDetails caseDetails = CaseDetails.builder().data(Map.of(COR_FIELD_NAME, incompleteChangeRequest)).build();
 
         Optional<String> result = caseDetails.findChangeOrganisationRequestFieldName();
 

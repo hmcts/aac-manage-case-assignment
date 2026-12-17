@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.google.common.collect.Lists;
@@ -11,6 +12,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.result.MockMvcResultHandlers;
 
@@ -56,6 +60,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static java.util.Collections.singletonList;
+import static org.hamcrest.CoreMatchers.hasItem;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
@@ -82,6 +87,9 @@ import static uk.gov.hmcts.reform.managecase.api.controller.NoticeOfChangeContro
 import static uk.gov.hmcts.reform.managecase.api.controller.NoticeOfChangeController.VERIFY_NOC_ANSWERS;
 import static uk.gov.hmcts.reform.managecase.api.controller.NoticeOfChangeController.VERIFY_NOC_ANSWERS_MESSAGE;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.CASE_DETAILS_REQUIRED;
+import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.CASE_ID_EMPTY;
+import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.CASE_ID_INVALID;
+import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.CASE_ID_INVALID_LENGTH;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.CHANGE_ORG_REQUEST_FIELD_MISSING_OR_INVALID;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.INVALID_CASE_ROLE_FIELD;
 import static uk.gov.hmcts.reform.managecase.api.errorhandling.ValidationError.MULTIPLE_NOC_REQUEST_EVENTS;
@@ -624,6 +632,55 @@ public class NoticeOfChangeControllerIT {
                     is("Defendant")))
                 .andExpect(jsonPath("$.data.OrganisationPolicyField.Organisation.OrganisationID",
                     is(ORGANISATION_ID)));
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+            ", " + CASE_ID_EMPTY,
+            "16032064624, " + CASE_ID_INVALID_LENGTH,
+            "1588234985453947, " + CASE_ID_INVALID
+        })
+        void shouldRejectInvalidCaseId(String caseId, String expectedError) throws Exception {
+            ObjectNode request = mapper.createObjectNode();
+            ObjectNode caseDetails = request.putObject("case_details")
+                .put("jurisdiction", JURISDICTION)
+                .put("case_type_id", CASE_TYPE_ID);
+            caseDetails.putObject("case_data");
+            if (caseId != null) {
+                caseDetails.put("id", caseId);
+            }
+
+            this.mockMvc.perform(post(ENDPOINT_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request.toString()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors", hasItem(expectedError)));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"{}", "{\"case_details\":null}"})
+        void shouldRejectMissingOrNullCaseDetails(String request) throws Exception {
+            this.mockMvc.perform(post(ENDPOINT_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors", hasItem(CASE_DETAILS_REQUIRED)));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"{}", "{\"case_data\":null}"})
+        void shouldRejectMissingOrNullCaseData(String caseDetailsJson) throws Exception {
+            ObjectNode caseDetails = mapper.readValue(caseDetailsJson, ObjectNode.class)
+                .put("id", CASE_ID)
+                .put("jurisdiction", JURISDICTION)
+                .put("case_type_id", CASE_TYPE_ID);
+            ObjectNode request = mapper.createObjectNode().set("case_details", caseDetails);
+
+            this.mockMvc.perform(post(ENDPOINT_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(request.toString()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", is(NO_DATA_PROVIDED)));
         }
 
         private JsonNode createOrganisationPolicyField() throws JsonProcessingException {

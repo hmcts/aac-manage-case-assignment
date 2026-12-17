@@ -27,7 +27,7 @@
 			"Vary": "accept-encoding"
 		},
 		"body": {
-			"id": "[[ANY_NUMBER_NOT_NULLABLE]]",
+			"id": "${[scenarioContext][customValues][caseUsersCleanupCaseId]}",
 			"version": 0,
 			"created_date": "[[ANY_TIMESTAMP_NOT_NULLABLE]]",
 			"last_modified": "[[ANY_TIMESTAMP_NOT_NULLABLE]]",

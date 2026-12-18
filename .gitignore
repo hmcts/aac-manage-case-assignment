@@ -26,6 +26,8 @@ definition_files/
 
 .DS_Store
 
+.tool-versions
+
 /BEFTA Report for Smoke Tests/
 /BEFTA Report for Functional Tests/
 /aca-docker/mocks/wiremock/__files/prd_users*.json
@@ -34,3 +36,6 @@ definition_files/
 
 ### Remote run configs
 .*-remote-env
+
+### ASDF config
+.tool-versions

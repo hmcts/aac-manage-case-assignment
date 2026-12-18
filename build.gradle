@@ -15,6 +15,7 @@ ext {
   set('springCloudVersion', '2025.0.3')
   set('spring-framework.version', '6.2.14')
   set('spring-security.version', '6.5.7')
+  set('tomcat.version', '10.1.59')
   set('netty.version', '4.1.136.Final')
   set('log4j2.version', '2.25.5')
   set('jackson.version', '2.18.2')
@@ -371,7 +372,7 @@ dependencies {
   implementation group: 'uk.gov.service.notify', name: 'notifications-java-client', version: '6.2.0-RELEASE'
 
   implementation group: 'com.auth0', name: 'java-jwt', version: '4.6.2'
-  implementation group: 'com.github.ben-manes.caffeine', name: 'caffeine', version: '3.2.4'
+  implementation group: 'com.github.ben-manes.caffeine', name: 'caffeine', version: '3.3.1'
   implementation group: 'com.vladmihalcea', name: 'hibernate-types-60', version: '2.21.1'
   implementation group: 'io.jsonwebtoken', name: 'jjwt-api', version: jjwt
   runtimeOnly group: 'io.jsonwebtoken', name: 'jjwt-impl', version: jjwt

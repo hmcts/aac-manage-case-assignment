@@ -27,6 +27,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.env.Environment;
 import uk.gov.hmcts.reform.idam.client.IdamApi;
+import uk.gov.hmcts.reform.idam.client.OidcApi;
 import uk.gov.hmcts.reform.managecase.ApplicationParams;
 
 import java.util.Arrays;
@@ -41,6 +42,10 @@ public class ContractConfig {
         return Mockito.mock(IdamApi.class);
     }
 
+    @Bean
+    public OidcApi oidcApi() {
+        return Mockito.mock(OidcApi.class);
+    }
 
     @Bean
     public ApplicationParams applicationParams(Environment environment) {

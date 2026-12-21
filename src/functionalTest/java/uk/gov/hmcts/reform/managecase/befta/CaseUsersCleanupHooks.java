@@ -6,6 +6,8 @@ import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import uk.gov.hmcts.befta.BeftaMain;
+import uk.gov.hmcts.befta.data.HttpTestData;
+import uk.gov.hmcts.befta.data.ResponseData;
 import uk.gov.hmcts.befta.data.UserData;
 import uk.gov.hmcts.befta.exception.FunctionalTestException;
 import uk.gov.hmcts.befta.player.BackEndFunctionalTestScenarioContext;
@@ -34,7 +36,8 @@ public class CaseUsersCleanupHooks {
     }
 
     static Object registerCreatedCase(BackEndFunctionalTestScenarioContext caseContext) {
-        var response = caseContext.getTestData().getActualResponse();
+        HttpTestData data = caseContext.getTestData();
+        ResponseData response = data.getActualResponse();
         Object caseId = response.getBody() == null ? null : response.getBody().get("id");
         if (!(caseId instanceof Number)) {
             throw new FunctionalTestException("Case creation did not return a numeric case ID");
@@ -44,7 +47,6 @@ public class CaseUsersCleanupHooks {
         if (createdCases == null) {
             return caseId;
         }
-        var data = caseContext.getTestData();
         if (response.getResponseCode() < 200 || response.getResponseCode() >= 300
             || !caseId.toString().matches("[0-9]{16}") || !"POST".equals(data.getMethod())
             || data.getUri() == null || !data.getUri().contains("/case-types/")
@@ -117,7 +119,7 @@ public class CaseUsersCleanupHooks {
         Map<String, String> organisationsByUser = resolveOrganisations(
             createdCase.caseId(), cleanupRequest, serviceToken, failures);
 
-        for (var entry : rolesByUser.entrySet()) {
+        for (Map.Entry<String, Map<String, String>> entry : rolesByUser.entrySet()) {
             try {
                 List<CaseAssignedUserRoleWithOrganisation> assignments = entry.getValue().entrySet().stream()
                     .map(role -> {
@@ -213,7 +215,7 @@ public class CaseUsersCleanupHooks {
 
     private static void collectPreparedRoles(BackEndFunctionalTestScenarioContext context, String caseId,
                                             Map<String, Map<String, String>> rolesByUser) {
-        var data = context.getTestData();
+        HttpTestData data = context.getTestData();
         if (data != null && data.getUri() != null && data.getUri().endsWith(CASE_USERS)
             && ("POST".equals(data.getMethod()) || "DELETE".equals(data.getMethod()))
             && data.getRequest() != null && data.getRequest().getBody() != null

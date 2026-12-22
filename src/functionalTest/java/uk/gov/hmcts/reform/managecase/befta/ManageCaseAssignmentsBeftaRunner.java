@@ -11,7 +11,7 @@ import uk.gov.hmcts.befta.BeftaMain;
 @RunWith(Cucumber.class)
 @CucumberOptions(
     plugin = "json:target/cucumber.json",
-        glue = { "uk.gov.hmcts.befta.player" },
+        glue = { "uk.gov.hmcts.befta.player", "uk.gov.hmcts.reform.managecase.befta" },
     features = { "classpath:features" },
     tags = "not @Ignore"
 )
